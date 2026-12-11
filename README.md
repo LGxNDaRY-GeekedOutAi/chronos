@@ -87,6 +87,12 @@ None of it changes the contract above. Every translation, every identity claim a
 - Runtime configuration adjustable live, without dropping active sessions or losing state.
 - Interface preferences persist durably and replay on startup, so the environment you configured is the environment that returns after a restart.
 
+### 2.9 Rebuild compiled code, not just source
+- **Fingerprint anything** — every function or passage is reduced to a numeric fingerprint on local hardware, so anonymous code can be matched against known libraries in milliseconds instead of hours of manual review.
+- **Translate console machine code into clean C++** — per-console interpreters feed a single shared intermediate representation, and generated output is compiled and compared against the original behavior before it is accepted.
+- **Recover intent from stripped binaries** — compiler fingerprinting, jump-table resolution and vtable scanning, each under a strict propose-and-prove rule in which a solver must confirm every claim.
+- These capabilities are described in full in section 10, and every one of them runs on the operator's own hardware.
+
 ---
 
 ## 3. How It Is Put Together
@@ -125,12 +131,14 @@ graph TD
         VIS[Window &amp; Visual Verification]
         ABI[Native Export &amp; Telemetry Validation]
         WEB[Browser &amp; Web Retrieval]
+        DECOMP[Translation Factory &amp; Detective Toolkit]
     end
 
     subgraph INFER[Inference Backends]
         LOCAL[Local Model Runtime · multi-GPU aware]
         REMOTE[Remote Compatible Provider]
         EMB[Embedding Service]
+        COMPUTE[GPU Compute Service<br/>fingerprints · embeddings · idiom classifier]
     end
 
     DESKTOP --> CONTROL
@@ -142,6 +150,7 @@ graph TD
     BRAIN <--> MEMORY
     BRAIN <--> INFER
     TOOLS --> MEMORY
+    EMB -. runs on .-> COMPUTE
 ```
 
 **The defining structural property is a single long-lived control plane** to which every operator surface attaches as a thin client. Because authority to act on a session is arbitrated centrally through durable leases, multiple surfaces can watch the same conversation concurrently while only one writer can ever drive it — eliminating duplicate or contradictory responses, and letting a dead process's held authority be reclaimed automatically through lease expiry so the system cannot wedge itself into an unresponsive session.
@@ -161,6 +170,8 @@ CHRONOS encodes an explicit **pre-completion verification discipline**: an engin
 | 5 | **Workspace hygiene** | Probes, scratch scripts and verification captures confined to isolated temporary locations and removed before handoff, with the version-control working tree audited at the end so every remaining change is an intended deliverable. |
 
 The architectural significance is that quality standards are **externalised into executable checks** rather than left in prose. The same tools used to build are the tools used to prove the build is correct.
+
+The discipline extends to the recompilation toolchain described in section 10: no translation is accepted until its generated output has been compiled and compared against the original behavior, and no detective finding is published until a mathematical solver has proved it.
 
 ---
 
@@ -182,6 +193,7 @@ Compaction is **lossless at the archive level**: the model works from a dense sy
 
 - **Local-first state.** All conversation history, durable memory, embeddings, run checkpoints, schedules and task state persist in transactional stores on your machine. No external cloud database, and no telemetry pipeline carrying workspace content off-box.
 - **Loopback confinement.** The control plane and workspace service bind to the local machine only and are not network-reachable. Access is gated by a shared secret enforced on every request and compared in constant time to resist timing side channels.
+- **Air-gapped inference.** The dedicated GPU compute service — code and text fingerprinting, the private embedding model and the compiler-idiom classifier — runs on the operator's machine only, keeps every model and fingerprint index on local storage, and serves nothing from outside the box.
 - **Origin allowlisting.** Browser-facing origins are strictly allowlisted to local application contexts, so a remote or arbitrary web page cannot drive the local control surface even while you browse.
 - **Sandboxed execution.** File capabilities operate inside an enforced path sandbox anchored to your chosen root; command execution sits behind an explicit policy layer.
 - **Injection-resistant context.** Tool output passes through a sanitization stage before entering model context, limiting indirect prompt-injection and control-character abuse from retrieved files or fetched pages.
@@ -208,6 +220,7 @@ Compaction is **lossless at the archive level**: the model works from a dense sy
 | **Desktop interface** | Native shell with embedded code editor, live workspace tree, interactive terminal, voice input/output and visual inspection |
 | **Command-line surface** | Interactive and one-shot operation against the same control plane and the same durable state |
 | **Gateway control plane** | Long-lived host process arbitrates every session, holds all durable state, and dispatches scheduled work |
+| **Translation inspector** | Three-pane view of a translation in progress — original code, intermediate representation with clickable correction badges, and generated C++ — with human override of any automatic decision |
 
 All surfaces share one body of state. A task started from the command line is observable from the desktop interface, and vice versa.
 
@@ -228,14 +241,14 @@ All surfaces share one body of state. A task started from the command line is ob
 
 ## 10. GPU Similarity & Recompilation Toolchain
 
-A dedicated set of local-only subsystems extends Chronos from code *reading* to code *rebuilding*. Everything below runs on the operator's own hardware; nothing is uploaded anywhere.
+A dedicated set of local-only subsystems extends CHRONOS from code *reading* to code *rebuilding*. Everything below runs on the operator's own hardware; nothing is uploaded anywhere.
 
 ### 10.1 Dedicated Compute Service
 
-One GPU is reserved exclusively for Chronos similarity work and hosts a local-only inference service that:
+One GPU is reserved exclusively for CHRONOS similarity work and hosts a local-only inference service that:
 
 - **Fingerprints code and text** — every function or passage is reduced to a numeric fingerprint, so anonymous code can be matched against known SDK and middleware libraries in milliseconds instead of hours of manual review.
-- **Runs a private text-embedding model** — an always-available local fingerprinter for written text, powering Chronos's cross-session memory search.
+- **Runs a private text-embedding model** — an always-available local fingerprinter for written text, powering CHRONOS's cross-session memory search.
 - **Hosts a compiler-idiom classifier** — recognizing how a program was built, used by the detective tools below.
 
 The service starts automatically alongside the gateway, is health-checkable at any time, and keeps all models and fingerprint indexes on the operator's data drive.
@@ -263,9 +276,10 @@ All three follow a strict propose-and-prove rule: the AI may *propose* a hypothe
 
 ### 10.4 Verification & Reach
 
-Every accepted lift passes the same quality gates as the rest of the platform, and each successful translation is logged with its inputs, outputs, and test results — passively building a dataset that could one day fine-tune Chronos's own models. Because nothing here is hard-wired to games, the same toolchain applies to reviving abandoned software with lost source, malware and security analysis, firmware and IoT auditing, security patch diffing, and license/supply-chain auditing.
+Every accepted lift passes the same quality gates as the rest of the platform, and each successful translation is logged with its inputs, outputs, and test results — passively building a dataset that could one day fine-tune CHRONOS's own models. Because nothing here is hard-wired to games, the same toolchain applies to reviving abandoned software with lost source, malware and security analysis, firmware and IoT auditing, security patch diffing, and license/supply-chain auditing.
 
 ---
+
 ## 11. Classification
 
 CHRONOS is **closed-source, proprietary software**. This document describes *what the system does and why it is designed that way*, never *how it is implemented*. It intentionally contains no source code, no internal module or symbol names, no database schemas, no prompt or persona text, no wire-protocol identifiers, and no configuration values.
