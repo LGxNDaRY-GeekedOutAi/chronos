@@ -221,7 +221,47 @@ All surfaces share one body of state. A task started from the command line is ob
 
 ---
 
-## 10. Classification
+## 10. GPU Similarity & Recompilation Toolchain
+
+A dedicated set of local-only subsystems extends Chronos from code *reading* to code *rebuilding*. Everything below runs on the operator's own hardware; nothing is uploaded anywhere.
+
+### 10.1 Dedicated Compute Service
+
+One GPU is reserved exclusively for Chronos similarity work and hosts a local-only inference service that:
+
+- **Fingerprints code and text** — every function or passage is reduced to a numeric fingerprint, so anonymous code can be matched against known SDK and middleware libraries in milliseconds instead of hours of manual review.
+- **Runs a private text-embedding model** — an always-available local fingerprinter for written text, powering Chronos's cross-session memory search.
+- **Hosts a compiler-idiom classifier** — recognizing how a program was built, used by the detective tools below.
+
+The service starts automatically alongside the gateway, is health-checkable at any time, and keeps all models and fingerprint indexes on the operator's data drive.
+
+### 10.2 Multi-Console Translation Factory
+
+A modular lift-and-rebuild pipeline turns console machine code into clean, compilable C++:
+
+- **Per-console interpreters** (PS3 CPU and SPU, GameCube/Wii, Xbox 360, N64, PS1/PS2, Dreamcast) model each architecture's quirks faithfully instead of glossing over them.
+- **One shared intermediate representation** — every console is translated through a single tidy IR before reaching output, so adding a new console means adding one interpreter, not rebuilding the pipeline.
+- **Automatic passes** remove stale CPU bookkeeping flags, resolve endianness per value by usage analysis (flip / keep / treat as packed flags), and rebuild console vector math with modern fast-math instructions.
+- **Proven output** — generated C++ is compiled into a real program and compared against the original behavior before any translation is accepted.
+
+A three-pane inspection view (original code → intermediate representation with clickable correction badges → final C++) lets a human override any automatic decision, and the same factory is available to the AI through commands.
+
+### 10.3 Detective Toolkit
+
+Three cooperating analyzers recover intent from stripped binaries:
+
+- **Compiler fingerprinting** — identifies which compiler produced a function, and at what confidence.
+- **Jump-table resolution** — reconstructs hidden indirect-jump tables algebraically, verifies every destination points to real code, and rewrites them as readable switch logic.
+- **VTable scanning** — recovers scrambled object tables, candidate class names, and inheritance stubs.
+
+All three follow a strict propose-and-prove rule: the AI may *propose* a hypothesis, but a mathematical solver must *prove* every result before anything reaches the output. Findings persist in the local database and are reused across sessions.
+
+### 10.4 Verification & Reach
+
+Every accepted lift passes the same quality gates as the rest of the platform, and each successful translation is logged with its inputs, outputs, and test results — passively building a dataset that could one day fine-tune Chronos's own models. Because nothing here is hard-wired to games, the same toolchain applies to reviving abandoned software with lost source, malware and security analysis, firmware and IoT auditing, security patch diffing, and license/supply-chain auditing.
+
+---
+## 11. Classification
 
 CHRONOS is **closed-source, proprietary software**. This document describes *what the system does and why it is designed that way*, never *how it is implemented*. It intentionally contains no source code, no internal module or symbol names, no database schemas, no prompt or persona text, no wire-protocol identifiers, and no configuration values.
 
