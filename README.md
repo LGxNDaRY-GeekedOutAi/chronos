@@ -27,6 +27,11 @@ It is built around four convictions:
 | **Verification is part of generation** | An engineering claim is not complete when the model asserts it. It is complete when it has been exercised against reality through defined gates. |
 | **Local-first is a hard constraint** | State, retrieval, embeddings, voice and execution run on your machine. Remote inference is an optional, explicitly configured capability — never a dependency. |
 
+A newer capability layer extends that reach from source code to compiled machine code. A dedicated GPU compute service runs locally and always-on, taking on fingerprinting of code and text, running the private embedding model behind memory search, and hosting the classifier for compiler idioms. On top of that service sits a multi-console translation factory — interpreters for the classic consoles, a shared intermediate representation, and output whose correctness is proven by recompilation rather than asserted — plus a detective toolkit for reading artifacts CHRONOS did not author: compiler fingerprinting, jump-table resolution, and vtable scanning.
+
+None of it changes the contract above. Every translation, every identity claim and every inference still has to be exercised against reality through a gate before it counts, and none of the work ever leaves the machine.
+
+
 ---
 
 ## 2. What CHRONOS Can Do
